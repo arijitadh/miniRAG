@@ -1,0 +1,25 @@
+
+
+
+# Virtual environment
+.venv/
+env/
+ENV/
+
+# Python caching
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Application data and logs
+logs/
+traces/
+data/raw/
+data/processed/
+storage/models/
+storage/outputs/
+
+# OS files
+.DS_Store
+Thumbs.db

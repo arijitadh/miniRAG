@@ -1,0 +1,730 @@
+#POWERSHELL COMMANDS FOR RAG PROJECT SETUP AND MANAGEMENT##
+#==========================================================================#
+
+# In PowerShell, the following commands are commonly used for navigating directories, managing files, and setting up a Python environment:
+# pwd (to show current working directory)
+# Get-Command python (which python version is used)
+# cd.. (to move up one directory level)
+# cd <folder_name> (to move into the project folder)
+# python -m venv .venv (to create a virtual environment named .venv)
+# .venv\Scripts\activate (to activate the virtual environment on Windows)
+# python -c "import sys; print(sys.executable)" (debug .venv problems)
+# mkdir <folder_name> (to create a new folder) # one-time project setup task, use PowerShell commands, not Python.
+# New-Item file.py -ItemType File (to create a new file) # not recommended
+# ls (to list files in the current directory)
+# tree (to visualize the directory structure)
+# tree /f (to visualize the directory structure with files)
+
+# E.g.
+# mkdir src\ingestion
+# ni src\ingestion\__init__.py -ItemType File
+# ni src\ingestion\file_discovery.py -ItemType File
+# ni src\ingestion\fingerprint.py -ItemType File
+# ni src\ingestion\loader_factory.py -ItemType File
+# tree src /f
+
+# alterative way is to the alternative way of using ni src\ingestion\file_discovery.py -ItemType File is to use explorer, 
+# create the folder ingestion, create python file and save the python file in the ingestion folder by the specifc name as discovery
+
+# pip list (to list installed packages)
+# pip install <package_name> (to install a package)
+# pip freeze > requirements.txt (to save the current environment's packages to a file)
+# pip install -r requirements.txt (to install packages from a requirements file)
+# python <file_name>.py (to run a Python script)
+# deactivate (to exit the virtual environment)
+# pip uninstall <package_name> (to uninstall a package)
+# clear or cls  (to clear the terminal screen)
+# python --version (to check the Python version)
+
+# always activate the virtual environment before installing packages to keep dependencies isolated from the global Python installation
+# always use pip freeze > requirements.txt after installing packages to keep track of dependencies and ensure reproducibility across environments
+# always create .venv in the project root and add it to .gitignore to avoid committing the virtual environment to version control
+# always use a requirements.txt file to manage dependencies and make it easy for others to set up the same environment by running pip install -r requirements.txt
+# always run application entry points (main.py, app.py, server.py, run.py) and not library modules
+# do not run library modules (paths.py, settings. py, logging_config.py, pdf_loader.py embedder.py retreiver.py)
+
+
+#PYTHON COMMANDS FOR RAG PROJECT SETUP AND MANAGEMENT##
+#==========================================================================#
+# os.listdir() (to list files in a directory)
+# os.path.exists() (to check if a file or directory exists)
+# os.path.isfile() (to check if a path is a file)
+# os.getcwd() (to get the current working directory)
+# os.chdir() (to change the current working directory)
+# os.makedirs() (to create a directory, including parent directories if they don't exist) # make dir when progam execution 
+# e,g Path("logs").mkdir(exist_ok=True) 
+# os.path.join() (to join path components in a platform-independent way)
+# with open() as f: (to read or write files)
+# python version (to check the Python version)
+# pip install <package_name> (to install a package)
+# pip freeze > requirements.txt (to save the current environment's packages to a file)
+# pip install -r requirements.txt (to install packages from a requirements file)
+
+# pathlib.Path() (this alternative to os.path provides a more intuitive, object-oriented and modern way to handle file paths)
+# pathlib.Path.glob() (to find files matching a pattern)
+# shutil.copy() (to copy files or directories)
+# shutil.move() (to move or rename files or directories)
+
+# create run.py to execute the entire pipeline with a single command, 
+# and use argparse to allow for command-line arguments to specify which parts of the pipeline to run (e.g., --ingest, --query)
+# use logging module to add logging to the pipeline for better visibility into the process and easier debugging
+# create main.py as the entry point for the application, and organize the code into functions and classes 
+# for better modularity and maintainability
+
+#from src.ingestion.file_discovery import FileDiscovery
+# discovery_instance = FileDiscovery(root_directory='data/raw')
+#files = discovery_instance.discover_files()
+
+
+
+# Project Folder Structure#
+"""
+Project folder structure
+
+part a: 
+
+mental model
+
+A scripted application has 5 parts,
+
+1. script (main.py, run.py, server.py) also entry points through which you run the application
+	|
+	V
+2. program file (/src contents)
+	|
+	V
+3. configuration file (/config) this is global constants, settings and parameters
+	|
+	V
+4. Log file (log_file.py)
+
+	|
+	V
+5. Assets (/Storage, /data, /traces)
+	|
+	V
+
+packaging tool (PyInstaller)
+	|
+	V
+executable file (.exe)
+	
+
+# detailed representation 
+
+
+Prod1/
+│
+├── .venv/                             # Local virtual environment
+│
+├── main.py                            # Main application entry point
+├── run.py                             # Runner script (CLI, pipelines, dev tasks)
+│
+├── config/                            # Configuration files
+│   ├── __init__.py
+│   ├── constants.py                   # Global constants
+│   ├── paths.py                       # Directory/file paths
+│   ├── settings.py                    # Python-based Global system settings - single source of truth (model name, url = "http://localhost:11434", temp, chunk size etc.)
+│   ├── logging_config.py              # Logging configuration dict
+│   ├── settings.yaml                  # LLM params, chunk sizes, top-k, etc.
+│   └── prompts.yaml                   # System prompts & templates
+│
+├── src/
+│   ├── __init__.py
+│
+│   ├── models/                        # Core data models
+│   │   ├── __init__.py
+│   │   ├── document.py
+│   │   ├── section.py
+│   │   ├── chunk.py
+│   │   ├── query.py
+│   │   └── retrieval_result.py
+│
+│   ├── ingestion/
+│   │   ├── __init__.py
+│   │   └── pdf_loader.py              # PDF/text ingestion
+│
+│   ├── preprocessing/
+│   │   ├── __init__.py
+│   │   └── text_cleaner.py            # Cleaning, normalization
+│
+│   ├── chunking/
+│   │   ├── __init__.py
+│   │   ├── section_chunker.py         # Rule-based section splitting
+│   │   ├── semantic_chunker.py        # Embedding-based semantic splitting
+│   │   └── context_injector.py        # Adds parent/child context windows
+│
+│   ├── embeddings/
+│   │   ├── __init__.py
+│   │   ├── dense_embedder.py          # Example: OpenAI / HF embedding
+│   │   └── sparse_embedder.py         # Example: BM25 / SPLADE sparse vectors
+│
+│   ├── indexing/
+│   │   ├── __init__.py
+│   │   ├── dense_index.py             # FAISS / Chroma / Milvus
+│   │   └── sparse_index.py            # BM25 / Elasticsearch / Whoosh
+│
+│   ├── retrieval/
+│   │   ├── __init__.py
+│   │   ├── dense_retriever.py         # Vector similarity search
+│   │   ├── sparse_retriever.py        # BM25 search
+│   │   └── hybrid_retriever.py        # Weighted hybrid (sparse + dense)
+│
+│   ├── reranking/
+│   │   ├── __init__.py
+│   │   └── cross_encoder_reranker.py  # Example: BERT cross-encoder reranking
+│
+│   ├── generation/
+│   │   ├── __init__.py
+│   │   └── llm_generator.py           # LLM prompt formatting + response generation
+│
+│   └── utils/
+│       ├── __init__.py
+│       ├── helpers.py                 # Logging, file utilities
+│       └── timer.py                   # Profiling utilities
+│
+├── pipelines/
+│   ├── __init__.py
+│   ├── build_index.py                 # Parse → chunk → embed → index
+│   └── run_query.py                   # End-to-end RAG query execution
+│
+├── data/
+│   ├── raw/                           # PDFs, HTML, TXT, etc.
+│   └── processed/                     # JSONL, pickles, cleaned text
+│
+├── storage/
+│   ├── models/                        # Saved ML/LLM/vector models
+│   └── outputs/                       # Generated responses, exports
+│
+├── logs/
+│   └── app.log                        # Application logs
+│
+├── traces/
+│   └── trace.json                     # Profiling, telemetry, spans
+│
+├── requirements.txt                   # Python dependencies
+└── README.md                          # Documentation & setup instructions
+
+
+#Note: create path objects for paths.py and pathlib variables for folders that act as storage buckets for files generated, modified, or read while your app is running
+# (for example, logs, storage, vectors, BM25 indexes, metadata, chats)
+
+"""
+
+"""
+===============================
+Workflow for RAG System
+===============================
+
+Document/ Content Extraction (PDF, DOCX, TXT, XLSX, HTML)
+--------------------------------------
+• PyMuPDF (primary PDF extration)/ pypdf (secondary PDF extraction)
+• python-docx (DOCX)
+• pandas.read_excel (XLSX)/ openpyxl (XLSX)
+• BeautifulSoup4 (HTML)
+• LlamaParse (optional/ not recommeded as cloud based)
+↓
+Document Loader
+--------------------------------------
+• Custom File Loaders ( ingest_pdf, ingest_docx, ingest_xlsx, ingest_html: see CustomLoader.py for example)
+• PyMuPDFLoader
+• PDFPlumberLoader
+• LangChain Document Loaders
+• SimpleDirectoryReader (LlamaIndex)
+
+```
+Outputs:
+• raw json text (raw_documents.json) 
+
+↓
+OCR Fallback (if scanned/image-based) trigger is len(extracted_text) < threshold
+--------------------------------------
+• Tesseract OCR (Primary: lightweight, open-source not layout-aware)
+• PaddleOCR (Secondary: heavyweight, layout-aware, supports multiple languages)
+• EasyOCR (Layout-aware, supports multiple languages)
+• Azure Document Intelligence/ Amazon Textract/ Google Document AI (cloud-based, not recommended due to API costs/ privacy)
+
+```
+Outputs:
+• raw json text (raw_documents.json)  
+• page text 
+↓
+Cleaning & Preprocessing
+--------------------------------------
+• regex
+• BeautifulSoup
+• html2text
+• unicodedata   
+• custom boilerplate removal / whitespace normalization 
+
+```
+Outputs:
+• clean json text (clean_documents.json)  
+ 
+↓
+Document Understanding / Summarization (LLM-assisted) for global context
+--------------------------------------
+LLM Options:
+• local LLM (Llama 3.2:1b, Qwen2.5:7b, Mistral)
+
+Frameworks:
+• Ollama (primary)
+• LangChain-community LLM wrappers (secondary)
+• GPT4All (secondary, not recommended)
+
+
+```
+Outputs:
+• document_summary for each document (document_summaries.json) for global context injection during chunking
+• key_topics
+
+↓
+
+Structure Detection
+--------------------------------------
+• Custom Structure Detection Engine (define input doc schema and use regex, typing (List, Any), pydantic (BaseModel), font size, layout cues)
+• Docling (open-source document structure parser)
+• Unstructured (open-source version)
+• LayoutParser, LlamaParse, Azure Document Intelligence
+
+```
+Outputs:
+Detects-
+• headings
+• sections
+• chapters
+• articles
+• tables
+• lists
+• figures
+• anenxures
+• patters (1, 1.1, 1.2, 2, 2.1, etc.)
+
+{
+  "heading":
+  "4.1 Retail Exposure",
+
+  "section":
+  "4.1.2 Unsecured Retail Exposure"
+}
+
+↓
+
+Section Extraction
+--------------------------------------
+• Custom Hierarchical Parser (primary. Using regex, pydantic)
+• Docling document tree (open-source & medium-weight for PDF, text, pptx structure-aware chunking, requires local AI model)
+• LlamaIndex NodeParser (Open source & lightweight text-only structure-aware chunking)
+
+```
+Outputs:
+• clean json text with annotations <heading> , <section, <chapter>, etc. (clean_structured_documents.json)
+
+[
+  {
+    "heading":
+    "4.1 Retail Exposure",
+
+    "content":
+    "..."
+  }
+]
+
+↓
+Metadata Enrichment
+--------------------------------------
+• LlamaIndex MetadataExtractor
+• LangChain DocumentTransformer
+• custom metadata pipeline
+
+```
+Outputs:
+Add -
+• source_file
+• page_number
+• section_title
+• document_summary
+• keywords
+• author
+• created_date
+↓
+
+Chunking
+--------------------------------------
+
+• Step 1: Section-aware chunking
+- Custom Parser or RecursiveCharacterTextSplitter (with higher chunk size to preserve sections)
+- SentenceSplitter (LlamaIndex)
+
+• Step 2: Semantic chunking
+    - nomic-embed-text (primary embedding model for semantic chunking)
+    # others
+    - SemanticChunker
+      (langchain_experimental.text_splitter) -- Configuration flexibility, supports multiple breakpoint types (percentile, gap, hybrid), and can be used with any embedding model. It creates chunks based on semantic similarity, which can lead to more coherent and contextually relevant chunks.
+    - semantic_chunker_langchain.chunker
+    - SemanticSplitterNodeParser
+      (LlamaIndex) -- Configurable semantic chunking that can be used within the LlamaIndex framework. Allows for creating chunks based on semantic similarity and can be customized with different embedding models and chunking strategies.
+
+• Step 3: Sliding-window overlap
+    - chunk_overlap parameter
+    - TokenTextSplitter
+# Use sliding window either Pre-Semantic - chunking Safety Valve (LangChain way) or post Semantic chunking (llamaindex way)
+# Together Semantic chunking + sliding window (hybrid chunking).
+
+• Step 4: Context injection (Prepend Parent Summary, Inject Global/Local Metadata after chunking)
+    - append document summary
+    - append section metadata
+    - chunk (from LLM or custom transformer)
+
+```
+• Chunks with injected global context and metadata (chunked_documents.json)
+↓ 
+Hash-based Deduplication (OPTIONAL)
+--------------------------------------
+Add document fingerprinting (hashing) to detect duplicates during ingestion and avoid redundant storage.
+USE: haslib, sha256, or simhash can be used for this purpose. Store the hash in the metadata as record ID and check against it during ingestion.
+# Combine the file path, page number, and text content into a single string before hashing.
+↓
+Embedding Generation
+--------------------------------------
+• Frameworks
+- OllamaEmbeddings (local wrapper for LLM embeddings, no API key, customizable)
+- LangChain HuggingFaceEmbeddings 
+
+• LLMs
+- nomic-embed-text (primary as open-source, high-performance, supports 8k contexts, no API key required)
+- BAAI/ bge-small-en-v1/5 (secondary, open-source, supports 4k contexts, no API key required)
+
+• SentenceTransformers
+• HuggingFaceEmbeddings
+
+```
+Outputs:
+• 1536-dimensional vectors (for each chunk stored in ChromaDB (chunk_embeddings.json) with metadata for retrieval)
+
+↓
+Vector Database (Dense Index stored in vector DB like ChromaDB, FAISS, Qdrant, Weaviate, Milvus, pgvector)
+--------------------------------------
+• ChromaDB (upto 100k documents, supports nomic-embed-text, easy to set up)
+• FAISS ( require addl database set )
+• Qdrant
+
+```
+Outputs:
+
+vectordb/
+│
+├── faiss.index
+├── metadata.json
+
+↓
+BM25 Index (Sparse Index stored in memory or disk as .pkl/.json/.bin files) # not required if Weaviate, Milvus, pgvector is used
+--------------------------------------
+• rank-bm25 
+• Whoosh (optional, more heavyweight)
+
+```
+Outputs:
+bm25_index.pkl (sparse index for keyword search)
+
+↓
+ready for search (Retrieve & Rerank) 
+
+
+======
+Query (What are the requirements for retail exposures?)
+--------------------------------------
+|
+V
+
+GUI 
+• Html/CSS/Flask (primary, lightweight, customizable)
+• Streamlit/ Gradio (secondary, more heavyweight, less customizable)
+↓
+API Layer (Flask/FastAPI)
+--------------------------------------
+• Flask (primary, lightweight, easy to set up)
+• FastAPI (secondary, more performant, better for production but more complex)
+
+↓
+Query Expansion layer 
+--------------------------------------
+• Python Re and Pydantic-based Synonym Expansion (primary, no API key, customizable)
+• LLM-based Query Expansion (secondary, can be done using the same local LLM with temperature settings as 0.0))
+
+```
+outputs:
+(retail exposure, consumer lending, retail credit, retail portfolio)
+
+↓
+Hybrid Retrieval (normalize the dense and KW scores based on their rank position rather than score value to avoid score scale issues)
+This avoids llama/FAISS score vs BM 25 score and makes one scale using both. 
+--------------------------------------
+• Reciprocal Rank Fusion (RRF)
+• llama3.2/FAISS top 20 
+• LangChain EnsembleRetriever/ LlamaIndex HybridRetriever (both support hybrid retrieval with customizable retriever weights)
+
+```
+Outputs:
+• top 20-50 chunks with metadata (top_chunks.json) to be fed into the LLM for answer generation
+
+↓
+Reranking
+--------------------------------------
+• BAAI/bge-reranker-v2 (primary, open-source, supports 4k contexts, no API key required)
+
+```
+Outputs:
+• reranked top 2 - 5 chunks with metadata (reranked_chunks.json) to be fed into the LLM for answer generation
+
+↓
+LLM Answer Generation
+• Llama3.2 (secondary, can be used with specific prompt engineering for generation)
+
+
+
+===================================
+system profile:
+===================================
+LLM                : llama3.2
+Embeddings         : nomic-embed-text (Ollama)
+Vector DB          : FAISS
+Keyword Retrieval  : BM25
+Chunking           : Structure-Aware + Semantic
+OCR                : Tesseract
+PDF Parser         : PyMuPDF
+Frontend           : Flask + HTML/CSS
+Metadata Store     : JSON + SQLite (optional later)
+GUI                : Flask + HTML/CSS
+API Layer          : Flask
+
+=====================================
+Folder Structure:
+=====================================
+project/
+│
+├── config.py
+│
+├── 01_setup_vectordb.py
+├── 02_chunk_documents.py
+├── 03_embed_and_ingest.py
+├── 04_chat_ui.py
+│
+├── templates/
+│   └── index.html
+│
+├── static/
+│   └── style.css
+│
+├── data/
+│   ├── raw/
+│   ├── processed/
+│   └── chunks/
+│
+├── vectordb/
+│
+└── logs/
+
+==================================
+==================================
+Annexures: 
+==================================
+==================================
+
+
+
+                         DOCUMENT INGESTION PHASE
+═══════════════════════════════════════════════════════════════════════
+
+                      Source Document (.txt)
+                               │
+                               ▼
+
+                     Read Entire Document
+                        (Embedding1.py)
+                               │
+                               ▼
+
+              ┌─────────────────────────────────┐
+              │      Parallel Processing        │
+              └─────────────────────────────────┘
+                               │
+         ┌─────────────────────┴─────────────────────┐
+         │                                        Structure detection   
+         ▼                                           ▼
+
+   Document Understanding                    Document Segmentation
+      (LLM Assisted)                          (Chunker1.py)
+
+         │                                           │
+
+         ▼                                           ▼
+
+ Create Representative Sample              Sentence Tokenization
+ (Beginning + Middle + End)                 using NLTK Punkt
+
+         │                                           │
+
+         ▼                                           ▼
+
+ Generate Global Summary                  Sliding Window Chunking
+ using Llama 3.2                              8 Sentences
+                                               2 Overlap
+
+         │                                           │
+
+         ▼                                           ▼
+
+      Global Context                     Overlapping Semantic Chunks
+
+         │                                           │
+
+         └─────────────────────┬─────────────────────┘
+                               ▼
+
+                    Contextual Enrichment
+
+           Inject Global Summary Into Every Chunk
+
+                               │
+                               ▼
+
+                 Contextualized Chunks Created
+
+                               │
+                               ▼
+
+═══════════════════════════════════════════════════════════════════════
+
+                      DUAL INDEXING PHASE
+
+═══════════════════════════════════════════════════════════════════════
+
+                               │
+         ┌─────────────────────┴─────────────────────┐
+         │                                           │
+         ▼                                           ▼
+
+      Dense Retrieval                         Sparse Retrieval
+       (ChromaDB)                                 (BM25)
+
+         │                                           │
+
+         ▼                                           ▼
+
+  Generate Embeddings                    Tokenize Context Chunks
+  using nomic-embed-text
+
+         │                                           │
+
+         ▼                                           ▼
+
+ Store Vectors in ChromaDB                 Build BM25 Index
+
+         │                                           │
+
+         ▼                                           ▼
+
+  Semantic Search Ready                  Keyword Search Ready
+
+         │                                           │
+
+         └─────────────────────┬─────────────────────┘
+                               ▼
+
+                    Hybrid Retrieval Ready
+
+
+═══════════════════════════════════════════════════════════════════════
+
+                           QUERY PHASE
+
+═══════════════════════════════════════════════════════════════════════
+
+                               │
+                               ▼
+
+                          User Query
+                     (InteractiveChat1)
+
+                               │
+                               ▼
+
+                    Hybrid Search Execution
+
+         ┌─────────────────────┴─────────────────────┐
+         │                                           │
+         ▼                                           ▼
+
+       ChromaDB Search                        BM25 Search
+
+         │                                           │
+
+         ▼                                           ▼
+
+   Top Semantic Chunks                   Top Keyword Chunks
+
+         │                                           │
+
+         └─────────────────────┬─────────────────────┘
+                               ▼
+
+                     Result Deduplication
+
+                               │
+                               ▼
+
+                    Combined Retrieval Context
+
+                               │
+                               ▼
+
+                      Llama 3.2 Generation
+
+                               │
+                               ▼
+
+                         Final Answer
+
+
+
+Level 2 — Mapping to Your Actual Files
+
+Chunker1.py
+     │
+     │ Creates sentence-based chunks
+     ▼
+
+Embedding1.py
+     │
+     ├── Reads document
+     │
+     ├── Creates summary
+     │
+     ├── Calls Chunker1
+     │
+     ├── Injects context
+     │
+     ├── Creates BM25
+     │
+     └── Stores vectors
+     ▼
+
+VectorDBsetup1.py
+     │
+     ├── Creates Chroma Client
+     ├── Creates Collection
+     └── Creates Embedding Function
+     ▼
+
+InteractiveChat1.py
+     │
+     ├── Receives user query
+     ├── Queries ChromaDB
+     ├── Queries BM25
+     ├── Merges results
+     └── Calls Llama 3.2
+
+
+
+"""
