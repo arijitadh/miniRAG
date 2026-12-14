@@ -46,6 +46,15 @@
 
 #PYTHON COMMANDS FOR RAG PROJECT SETUP AND MANAGEMENT##
 #==========================================================================#
+# Dot (.) means "look in the same folder I am in
+# Dot (.) also an object accessor hello.upper() or math.sqrt(), i.e. go inside math and get sqrt module 
+# () means to call or execute an object or function. It is called method
+# calling variable we do not use () viz. math.pi (pi = variable). It is called attribute
+# also, account.balance = USD 1000 and account.status() will call a function called status 
+# Slash (/) means "look inside this folder
+# Back slash (\) is escape charcter like \n (escape and new line) 
+# * mean eveything from math import *
+
 # os.listdir() (to list files in a directory)
 # os.path.exists() (to check if a file or directory exists)
 # os.path.isfile() (to check if a path is a file)
@@ -54,6 +63,9 @@
 # os.makedirs() (to create a directory, including parent directories if they don't exist) # make dir when progam execution 
 # e,g Path("logs").mkdir(exist_ok=True) 
 # os.path.join() (to join path components in a platform-independent way)
+# from .paths import LOG_DIR (.means "look in the current folder the file named paths.py) 
+# LOG_DIR = ROOT / "logs" ( means in parent folder - ROOT create a folder named "logs")
+
 # with open() as f: (to read or write files)
 # python version (to check the Python version)
 # pip install <package_name> (to install a package)
